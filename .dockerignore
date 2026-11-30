@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+__pycache__
+.pytest_cache
+.ruff_cache
+*.pdf
+*.docx
+*.pptx
+ScriptsBoys_Desafio_1_Architectetto.json
+Template Artigo e Apresentações
+Aulas_e_materiais_da_Jornada_de_Aprendizagem_DevOps

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rastreamento de produtos · Console da API</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><p class="eyebrow">SCRIPTSBOYS / DESAFIO 1</p><h1>Rastreamento de produtos</h1>
+      <p class="muted">Console de teste da API v1</p></div>
+    <nav aria-label="Documentação"><a href="/docs" target="_blank" rel="noopener">Swagger UI ↗</a>
+      <a href="/openapi.json" target="_blank" rel="noopener">OpenAPI ↗</a></nav>
+  </header>
+  <main>
+    <section class="auth" aria-labelledby="auth-title">
+      <div><h2 id="auth-title">1. Autenticação</h2><p class="muted">Cole um JWT ou obtenha um token local de teste.</p></div>
+      <label for="token">Token Bearer <span class="muted">(mantido somente nesta página)</span></label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="eyJ…">
+      <div class="row" id="demo" hidden>
+        <label for="perfil">Perfil de demonstração</label>
+        <select id="perfil"><option>ADMIN</option><option>OPERADOR</option><option>CONSULTA</option></select>
+        <button id="get-token" type="button" class="secondary">Obter token local</button>
+      </div>
+      <p id="auth-status" role="status" class="muted">Nenhum token informado.</p>
+    </section>
+    <div class="workspace">
+      <aside aria-labelledby="operations-title"><h2 id="operations-title">2. Escolha a rota</h2>
+        <div id="operations"><p>Carregando contrato…</p></div>
+        <p class="hint">Jornada: cadastre dois locais e um produto, defina o destino, registre SAIDA e CHEGADA. Consulte o rastreamento e o histórico.</p>
+      </aside>
+      <section class="request" aria-labelledby="request-title">
+        <h2 id="request-title">3. Requisição</h2>
+        <p id="route" class="route"></p><p id="description" class="muted"></p>
+        <form id="request-form">
+          <fieldset id="parameters"><legend>Parâmetros</legend><div id="fields"></div></fieldset>
+          <div id="write-fields" hidden>
+            <label for="idem">Idempotency-Key</label>
+            <div class="row"><input id="idem" autocomplete="off" spellcheck="false">
+              <button type="button" id="new-key" class="secondary">Nova chave</button></div>
+            <p class="hint">Para repetir a mesma intenção, mantenha a chave e o corpo. Para uma nova escrita, gere outra chave.</p>
+            <label for="body">Corpo JSON</label>
+            <textarea id="body" rows="12" spellcheck="false" aria-describedby="body-help"></textarea>
+            <p id="body-help" class="hint">Os UUIDs e a versão usam os últimos recursos consultados ou criados, quando disponíveis. Confira antes de enviar.</p>
+            <button type="button" id="example" class="secondary small">Recarregar exemplo</button>
+          </div>
+          <button id="send" type="submit">Enviar requisição</button>
+        </form>
+      </section>
+      <section class="response" aria-labelledby="response-title">
+        <div class="row"><h2 id="response-title">4. Resposta</h2><span id="status" role="status">Aguardando</span></div>
+        <p id="request-url" class="muted mono"></p>
+        <pre id="result" tabindex="0">A resposta JSON aparecerá aqui.</pre>
+        <details><summary>Headers da resposta</summary><pre id="response-headers"></pre></details>
+        <p id="context" class="hint" aria-live="polite">Nenhum recurso selecionado.</p>
+      </section>
+    </div>
+  </main>
+  <footer>Local atual vazio significa <strong>em trânsito</strong>. Planejar um destino não altera a posição física.</footer>
+</body>
+</html>

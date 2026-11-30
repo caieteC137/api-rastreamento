@@ -1,0 +1,2166 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API de Rastreamento de Produtos",
+    "version": "1.0.0",
+    "description": "Contrato proposto para o Desafio 1; sem implantação ou implementação verificadas. Unidade rastreável individual em uma única organização. Horários com fuso na entrada e UTC na saída. Prefixo /api/v1. Escritas exigem Idempotency-Key; payload máximo 16 KiB. Limite proposto: 120 requisições/minuto por sub, janela fixa UTC; 30/minuto por IP sem token válido. Permissões em x-required-permissions devem ser verificadas pela aplicação e não são scopes OAuth2. Aplicar autenticação, autorização, validação estrutural, replay de idempotência, versão e regras nesta ordem. Strings de entrada não podem conter somente espaços. Campos desconhecidos de body/query são rejeitados; cabeçalhos HTTP adicionais são tolerados."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "API v1 no mesmo servidor."
+    }
+  ],
+  "tags": [
+    {
+      "name": "Locais"
+    },
+    {
+      "name": "Produtos"
+    },
+    {
+      "name": "Planejamento"
+    },
+    {
+      "name": "Movimentações"
+    },
+    {
+      "name": "Rastreamento"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/locais": {
+      "post": {
+        "tags": [
+          "Locais"
+        ],
+        "summary": "Cadastrar local",
+        "description": "Cria local com código único e imutável. Apenas ADMIN. Não cria histórico de produto.",
+        "operationId": "criarLocal",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "locais:escrever"
+        ],
+        "x-requisitos": [
+          "RF-001"
+        ],
+        "responses": {
+          "201": {
+            "description": "Cadastrar local - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              },
+              "Location": {
+                "description": "URI relativa do recurso criado.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/v1/locais/22222222-2222-4222-8222-222222222222"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Local"
+                },
+                "example": {
+                  "id": "22222222-2222-4222-8222-222222222222",
+                  "codigo": "FAB-01",
+                  "nome": "Fábrica - Expedição",
+                  "tipo": "FABRICA",
+                  "criadoEm": "2026-10-22T10:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Erro409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarLocal"
+              },
+              "example": {
+                "codigo": "FAB-01",
+                "nome": "Fábrica - Expedição",
+                "tipo": "FABRICA"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Locais"
+        ],
+        "summary": "Listar locais",
+        "description": "Filtros combinados por AND; código exato e sensível a maiúsculas. Ordenação fixa por codigo ASC, id ASC.",
+        "operationId": "listarLocais",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "codigo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "pattern": "^[A-Z0-9_-]+$"
+            },
+            "description": "Código exato."
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FABRICA",
+                "ARMAZEM",
+                "CENTRO_DISTRIBUICAO",
+                "CLIENTE"
+              ],
+              "example": "FABRICA"
+            },
+            "description": "Tipo do local."
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "rastreamento:ler"
+        ],
+        "x-requisitos": [
+          "RF-012"
+        ],
+        "responses": {
+          "200": {
+            "description": "Listar locais - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaLocais"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "22222222-2222-4222-8222-222222222222",
+                      "codigo": "FAB-01",
+                      "nome": "Fábrica - Expedição",
+                      "tipo": "FABRICA",
+                      "criadoEm": "2026-10-22T10:00:00Z"
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 20,
+                  "totalItems": 1,
+                  "totalPages": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        }
+      }
+    },
+    "/locais/{localId}": {
+      "get": {
+        "tags": [
+          "Locais"
+        ],
+        "summary": "Consultar local",
+        "description": "Retorna o local pelo UUID.",
+        "operationId": "consultarLocal",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/LocalId"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "rastreamento:ler"
+        ],
+        "x-requisitos": [
+          "RF-012"
+        ],
+        "responses": {
+          "200": {
+            "description": "Consultar local - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Local"
+                },
+                "example": {
+                  "id": "22222222-2222-4222-8222-222222222222",
+                  "codigo": "FAB-01",
+                  "nome": "Fábrica - Expedição",
+                  "tipo": "FABRICA",
+                  "criadoEm": "2026-10-22T10:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        }
+      }
+    },
+    "/produtos": {
+      "post": {
+        "tags": [
+          "Produtos"
+        ],
+        "summary": "Cadastrar produto",
+        "description": "Cria unidade física de código único, status NO_LOCAL, versão 1 e evento CADASTRO na mesma transação. Local inicial deve existir; lote omitido retorna null.",
+        "operationId": "criarProduto",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "produtos:escrever"
+        ],
+        "x-requisitos": [
+          "RF-002",
+          "RF-011"
+        ],
+        "responses": {
+          "201": {
+            "description": "Cadastrar produto - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              },
+              "Location": {
+                "description": "URI relativa do recurso criado.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/v1/produtos/11111111-1111-4111-8111-111111111111"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Produto"
+                },
+                "example": {
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "codigoRastreio": "PRD-2026-000001",
+                  "nome": "Motor elétrico 5 CV",
+                  "lote": "LOTE-2026-10",
+                  "status": "NO_LOCAL",
+                  "localAtualId": "22222222-2222-4222-8222-222222222222",
+                  "ultimoLocalConfirmadoId": "22222222-2222-4222-8222-222222222222",
+                  "proximoDestinoId": null,
+                  "versao": 1,
+                  "criadoEm": "2026-10-22T10:05:00Z",
+                  "atualizadoEm": "2026-10-22T10:05:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Erro409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarProduto"
+              },
+              "example": {
+                "codigoRastreio": "PRD-2026-000001",
+                "nome": "Motor elétrico 5 CV",
+                "lote": "LOTE-2026-10",
+                "localInicialId": "22222222-2222-4222-8222-222222222222"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Produtos"
+        ],
+        "summary": "Listar produtos",
+        "description": "Filtros AND. localAtualId exclui produtos EM_TRANSITO. Ordenação fixa criadoEm ASC, id ASC. Leitura consistente por requisição; páginas diferentes podem variar durante escritas.",
+        "operationId": "listarProdutos",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "codigoRastreio",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Z0-9_-]+$"
+            },
+            "description": "Busca exata."
+          },
+          {
+            "name": "lote",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "description": "Busca exata."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NO_LOCAL",
+                "EM_TRANSITO"
+              ]
+            },
+            "description": "Estado físico."
+          },
+          {
+            "name": "localAtualId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Local físico atual."
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "rastreamento:ler"
+        ],
+        "x-requisitos": [
+          "RF-003"
+        ],
+        "responses": {
+          "200": {
+            "description": "Listar produtos - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaProdutos"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "11111111-1111-4111-8111-111111111111",
+                      "codigoRastreio": "PRD-2026-000001",
+                      "nome": "Motor elétrico 5 CV",
+                      "lote": "LOTE-2026-10",
+                      "status": "NO_LOCAL",
+                      "localAtualId": "22222222-2222-4222-8222-222222222222",
+                      "ultimoLocalConfirmadoId": "22222222-2222-4222-8222-222222222222",
+                      "proximoDestinoId": null,
+                      "versao": 1,
+                      "criadoEm": "2026-10-22T10:05:00Z",
+                      "atualizadoEm": "2026-10-22T10:05:00Z"
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 20,
+                  "totalItems": 1,
+                  "totalPages": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        }
+      }
+    },
+    "/produtos/{produtoId}": {
+      "get": {
+        "tags": [
+          "Produtos"
+        ],
+        "summary": "Consultar produto",
+        "description": "Retorna identificação, estado e versão atual. Código de rastreio é consultado pelo filtro de listagem.",
+        "operationId": "consultarProduto",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProdutoId"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "rastreamento:ler"
+        ],
+        "x-requisitos": [
+          "RF-003"
+        ],
+        "responses": {
+          "200": {
+            "description": "Consultar produto - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Produto"
+                },
+                "example": {
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "codigoRastreio": "PRD-2026-000001",
+                  "nome": "Motor elétrico 5 CV",
+                  "lote": "LOTE-2026-10",
+                  "status": "NO_LOCAL",
+                  "localAtualId": "22222222-2222-4222-8222-222222222222",
+                  "ultimoLocalConfirmadoId": "22222222-2222-4222-8222-222222222222",
+                  "proximoDestinoId": null,
+                  "versao": 1,
+                  "criadoEm": "2026-10-22T10:05:00Z",
+                  "atualizadoEm": "2026-10-22T10:05:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        }
+      }
+    },
+    "/produtos/{produtoId}/destino": {
+      "put": {
+        "tags": [
+          "Planejamento"
+        ],
+        "summary": "Definir ou remover próximo destino",
+        "description": "Somente NO_LOCAL. destinoId null remove planejamento; destino existente deve diferir do local atual. Confere versaoEsperada. Alteração efetiva incrementa versão e gera DESTINO_ALTERADO. Mesmo destino com versão correta retorna 200 sem novo evento nem incremento. EM_TRANSITO resulta 409.",
+        "operationId": "definirDestino",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProdutoId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "movimentacoes:escrever"
+        ],
+        "x-requisitos": [
+          "RF-004",
+          "RF-011"
+        ],
+        "responses": {
+          "200": {
+            "description": "Definir ou remover próximo destino - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Produto"
+                },
+                "example": {
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "codigoRastreio": "PRD-2026-000001",
+                  "nome": "Motor elétrico 5 CV",
+                  "lote": "LOTE-2026-10",
+                  "status": "NO_LOCAL",
+                  "localAtualId": "22222222-2222-4222-8222-222222222222",
+                  "ultimoLocalConfirmadoId": "22222222-2222-4222-8222-222222222222",
+                  "proximoDestinoId": "33333333-3333-4333-8333-333333333333",
+                  "versao": 2,
+                  "criadoEm": "2026-10-22T10:05:00Z",
+                  "atualizadoEm": "2026-10-22T10:10:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Erro409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Erro422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirDestino"
+              },
+              "example": {
+                "destinoId": "33333333-3333-4333-8333-333333333333",
+                "versaoEsperada": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/produtos/{produtoId}/movimentacoes": {
+      "post": {
+        "tags": [
+          "Movimentações"
+        ],
+        "summary": "Registrar saída ou chegada",
+        "description": "SAIDA exige NO_LOCAL e destino definido: localAtualId vira null, último local é mantido. CHEGADA exige EM_TRANSITO: localAtualId e ultimoLocalConfirmadoId recebem o destino e proximoDestinoId vira null. Origem/destino são derivados pelo servidor. Instante físico >= último evento físico (CADASTRO/SAIDA/CHEGADA) e <= relógio do servidor. Cada sucesso incrementa versão, atribui sequência e grava evento atomicamente.",
+        "operationId": "registrarMovimentacao",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProdutoId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "movimentacoes:escrever"
+        ],
+        "x-requisitos": [
+          "RF-005",
+          "RF-006",
+          "RF-011"
+        ],
+        "responses": {
+          "201": {
+            "description": "Registrar saída ou chegada - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              },
+              "Location": {
+                "description": "URI relativa do recurso criado.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/v1/produtos/11111111-1111-4111-8111-111111111111/movimentacoes/66666666-6666-4666-8666-666666666666"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Movimentacao"
+                },
+                "example": {
+                  "id": "66666666-6666-4666-8666-666666666666",
+                  "produtoId": "11111111-1111-4111-8111-111111111111",
+                  "sequencia": 3,
+                  "tipo": "SAIDA",
+                  "origemId": "22222222-2222-4222-8222-222222222222",
+                  "destinoId": "33333333-3333-4333-8333-333333333333",
+                  "destinoAnteriorId": "33333333-3333-4333-8333-333333333333",
+                  "ocorridoEm": "2026-10-22T11:00:00Z",
+                  "registradoEm": "2026-10-22T11:00:01Z",
+                  "responsavelId": "operador-demo",
+                  "observacao": "Expedição confirmada."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Erro409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Erro422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarMovimentacao"
+              },
+              "example": {
+                "tipo": "SAIDA",
+                "ocorridoEm": "2026-10-22T11:00:00Z",
+                "versaoEsperada": 2,
+                "observacao": "Expedição confirmada."
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Movimentações"
+        ],
+        "summary": "Consultar histórico do produto",
+        "description": "Inclui CADASTRO, DESTINO_ALTERADO, SAIDA e CHEGADA. Ordenação fixa sequencia ASC; sequência representa ordem de registro, não necessariamente ordem de ocorridoEm. Filtros de tempo inclusivos sobre ocorridoEm; de <= ate. Para histórico completo, percorrer páginas sem filtros. Sem eventos no filtro retorna lista vazia.",
+        "operationId": "listarMovimentacoes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProdutoId"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CADASTRO",
+                "DESTINO_ALTERADO",
+                "SAIDA",
+                "CHEGADA"
+              ]
+            },
+            "description": "Tipo de evento."
+          },
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Limite inferior inclusivo com fuso."
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Limite superior inclusivo com fuso."
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "rastreamento:ler"
+        ],
+        "x-requisitos": [
+          "RF-008",
+          "RF-011"
+        ],
+        "responses": {
+          "200": {
+            "description": "Consultar histórico do produto - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaMovimentacoes"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "44444444-4444-4444-8444-444444444444",
+                      "produtoId": "11111111-1111-4111-8111-111111111111",
+                      "sequencia": 1,
+                      "tipo": "CADASTRO",
+                      "origemId": null,
+                      "destinoId": "22222222-2222-4222-8222-222222222222",
+                      "destinoAnteriorId": null,
+                      "ocorridoEm": "2026-10-22T10:05:00Z",
+                      "registradoEm": "2026-10-22T10:05:00Z",
+                      "responsavelId": "operador-demo",
+                      "observacao": null
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 20,
+                  "totalItems": 1,
+                  "totalPages": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        }
+      }
+    },
+    "/produtos/{produtoId}/movimentacoes/{movimentacaoId}": {
+      "get": {
+        "tags": [
+          "Movimentações"
+        ],
+        "summary": "Consultar evento de histórico",
+        "description": "Retorna evento do produto. Evento inexistente ou pertencente a outro produto retorna 404.",
+        "operationId": "consultarMovimentacao",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProdutoId"
+          },
+          {
+            "$ref": "#/components/parameters/MovimentacaoId"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "rastreamento:ler"
+        ],
+        "x-requisitos": [
+          "RF-008",
+          "RF-011"
+        ],
+        "responses": {
+          "200": {
+            "description": "Consultar evento de histórico - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Movimentacao"
+                },
+                "example": {
+                  "id": "44444444-4444-4444-8444-444444444444",
+                  "produtoId": "11111111-1111-4111-8111-111111111111",
+                  "sequencia": 1,
+                  "tipo": "CADASTRO",
+                  "origemId": null,
+                  "destinoId": "22222222-2222-4222-8222-222222222222",
+                  "destinoAnteriorId": null,
+                  "ocorridoEm": "2026-10-22T10:05:00Z",
+                  "registradoEm": "2026-10-22T10:05:00Z",
+                  "responsavelId": "operador-demo",
+                  "observacao": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        }
+      }
+    },
+    "/produtos/{produtoId}/rastreamento": {
+      "get": {
+        "tags": [
+          "Rastreamento"
+        ],
+        "summary": "Consultar posição e próximo destino",
+        "description": "Retorna produto e último evento em um único snapshot após commits confirmados. Não retorna GPS nem a trajetória completa: consultar histórico paginado para saber por onde passou. NO_LOCAL: localAtualId preenchido. EM_TRANSITO: localAtualId null, último local confirmado e próximo destino preenchidos.",
+        "operationId": "consultarRastreamento",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProdutoId"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-permissions": [
+          "rastreamento:ler"
+        ],
+        "x-requisitos": [
+          "RF-007"
+        ],
+        "responses": {
+          "200": {
+            "description": "Consultar posição e próximo destino - sucesso.",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/CorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rastreamento"
+                },
+                "example": {
+                  "produto": {
+                    "id": "11111111-1111-4111-8111-111111111111",
+                    "codigoRastreio": "PRD-2026-000001",
+                    "nome": "Motor elétrico 5 CV",
+                    "lote": "LOTE-2026-10",
+                    "status": "NO_LOCAL",
+                    "localAtualId": "22222222-2222-4222-8222-222222222222",
+                    "ultimoLocalConfirmadoId": "22222222-2222-4222-8222-222222222222",
+                    "proximoDestinoId": null,
+                    "versao": 1,
+                    "criadoEm": "2026-10-22T10:05:00Z",
+                    "atualizadoEm": "2026-10-22T10:05:00Z"
+                  },
+                  "ultimaMovimentacao": {
+                    "id": "44444444-4444-4444-8444-444444444444",
+                    "produtoId": "11111111-1111-4111-8111-111111111111",
+                    "sequencia": 1,
+                    "tipo": "CADASTRO",
+                    "origemId": null,
+                    "destinoId": "22222222-2222-4222-8222-222222222222",
+                    "destinoAnteriorId": null,
+                    "ocorridoEm": "2026-10-22T10:05:00Z",
+                    "registradoEm": "2026-10-22T10:05:00Z",
+                    "responsavelId": "operador-demo",
+                    "observacao": null
+                  },
+                  "consultadoEm": "2026-10-22T10:06:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CriarLocal": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "codigo",
+          "nome",
+          "tipo"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[A-Z0-9_-]+$",
+            "example": "FAB-01"
+          },
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Fábrica - Expedição"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "FABRICA",
+              "ARMAZEM",
+              "CENTRO_DISTRIBUICAO",
+              "CLIENTE"
+            ],
+            "example": "FABRICA"
+          }
+        },
+        "example": {
+          "codigo": "FAB-01",
+          "nome": "Fábrica - Expedição",
+          "tipo": "FABRICA"
+        }
+      },
+      "Local": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "codigo",
+          "nome",
+          "tipo",
+          "criadoEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "codigo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[A-Z0-9_-]+$",
+            "example": "FAB-01"
+          },
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Fábrica - Expedição"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "FABRICA",
+              "ARMAZEM",
+              "CENTRO_DISTRIBUICAO",
+              "CLIENTE"
+            ],
+            "example": "FABRICA"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "example": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "codigo": "FAB-01",
+          "nome": "Fábrica - Expedição",
+          "tipo": "FABRICA",
+          "criadoEm": "2026-10-22T10:00:00Z"
+        }
+      },
+      "CriarProduto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "codigoRastreio",
+          "nome",
+          "localInicialId"
+        ],
+        "properties": {
+          "codigoRastreio": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Z0-9_-]+$",
+            "example": "PRD-2026-000001"
+          },
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Motor elétrico 5 CV"
+          },
+          "lote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "example": "LOTE-2026-10"
+          },
+          "localInicialId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "22222222-2222-4222-8222-222222222222"
+          }
+        },
+        "example": {
+          "codigoRastreio": "PRD-2026-000001",
+          "nome": "Motor elétrico 5 CV",
+          "lote": "LOTE-2026-10",
+          "localInicialId": "22222222-2222-4222-8222-222222222222"
+        }
+      },
+      "Produto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "codigoRastreio",
+          "nome",
+          "lote",
+          "status",
+          "localAtualId",
+          "ultimoLocalConfirmadoId",
+          "proximoDestinoId",
+          "versao",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "codigoRastreio": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "lote": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NO_LOCAL",
+              "EM_TRANSITO"
+            ]
+          },
+          "localAtualId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ultimoLocalConfirmadoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "proximoDestinoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "versao": {
+            "type": "integer",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "example": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "codigoRastreio": "PRD-2026-000001",
+          "nome": "Motor elétrico 5 CV",
+          "lote": "LOTE-2026-10",
+          "status": "NO_LOCAL",
+          "localAtualId": "22222222-2222-4222-8222-222222222222",
+          "ultimoLocalConfirmadoId": "22222222-2222-4222-8222-222222222222",
+          "proximoDestinoId": null,
+          "versao": 1,
+          "criadoEm": "2026-10-22T10:05:00Z",
+          "atualizadoEm": "2026-10-22T10:05:00Z"
+        }
+      },
+      "DefinirDestino": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "destinoId",
+          "versaoEsperada"
+        ],
+        "properties": {
+          "destinoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Local diferente do atual; null remove o planejamento. Permitido somente NO_LOCAL."
+          },
+          "versaoEsperada": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "example": {
+          "destinoId": "33333333-3333-4333-8333-333333333333",
+          "versaoEsperada": 1
+        }
+      },
+      "RegistrarMovimentacao": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo",
+          "ocorridoEm",
+          "versaoEsperada"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "SAIDA",
+              "CHEGADA"
+            ]
+          },
+          "ocorridoEm": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Instante físico com fuso obrigatório; não futuro e não anterior ao último evento físico. Resposta normalizada para UTC."
+          },
+          "versaoEsperada": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "observacao": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "example": {
+          "tipo": "SAIDA",
+          "ocorridoEm": "2026-10-22T11:00:00Z",
+          "versaoEsperada": 2,
+          "observacao": "Expedição confirmada."
+        }
+      },
+      "Movimentacao": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "produtoId",
+          "sequencia",
+          "tipo",
+          "origemId",
+          "destinoId",
+          "destinoAnteriorId",
+          "ocorridoEm",
+          "registradoEm",
+          "responsavelId",
+          "observacao"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequencia": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "CADASTRO",
+              "DESTINO_ALTERADO",
+              "SAIDA",
+              "CHEGADA"
+            ]
+          },
+          "origemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "CADASTRO: null; plano: local atual; SAIDA/CHEGADA: origem física do trajeto."
+          },
+          "destinoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "CADASTRO: local inicial; plano: novo destino ou null; SAIDA/CHEGADA: destino do trajeto."
+          },
+          "destinoAnteriorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Plano anterior à operação. CADASTRO: null; DESTINO_ALTERADO: valor substituído; SAIDA/CHEGADA: destino planejado usado pelo fato."
+          },
+          "ocorridoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "registradoEm": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "responsavelId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Claim sub do token; não informado pelo cliente."
+          },
+          "observacao": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "example": {
+          "id": "44444444-4444-4444-8444-444444444444",
+          "produtoId": "11111111-1111-4111-8111-111111111111",
+          "sequencia": 1,
+          "tipo": "CADASTRO",
+          "origemId": null,
+          "destinoId": "22222222-2222-4222-8222-222222222222",
+          "destinoAnteriorId": null,
+          "ocorridoEm": "2026-10-22T10:05:00Z",
+          "registradoEm": "2026-10-22T10:05:00Z",
+          "responsavelId": "operador-demo",
+          "observacao": null
+        }
+      },
+      "Rastreamento": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "produto",
+          "ultimaMovimentacao",
+          "consultadoEm"
+        ],
+        "properties": {
+          "produto": {
+            "$ref": "#/components/schemas/Produto"
+          },
+          "ultimaMovimentacao": {
+            "$ref": "#/components/schemas/Movimentacao"
+          },
+          "consultadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "example": {
+          "produto": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "codigoRastreio": "PRD-2026-000001",
+            "nome": "Motor elétrico 5 CV",
+            "lote": "LOTE-2026-10",
+            "status": "NO_LOCAL",
+            "localAtualId": "22222222-2222-4222-8222-222222222222",
+            "ultimoLocalConfirmadoId": "22222222-2222-4222-8222-222222222222",
+            "proximoDestinoId": null,
+            "versao": 1,
+            "criadoEm": "2026-10-22T10:05:00Z",
+            "atualizadoEm": "2026-10-22T10:05:00Z"
+          },
+          "ultimaMovimentacao": {
+            "id": "44444444-4444-4444-8444-444444444444",
+            "produtoId": "11111111-1111-4111-8111-111111111111",
+            "sequencia": 1,
+            "tipo": "CADASTRO",
+            "origemId": null,
+            "destinoId": "22222222-2222-4222-8222-222222222222",
+            "destinoAnteriorId": null,
+            "ocorridoEm": "2026-10-22T10:05:00Z",
+            "registradoEm": "2026-10-22T10:05:00Z",
+            "responsavelId": "operador-demo",
+            "observacao": null
+          },
+          "consultadoEm": "2026-10-22T10:06:00Z"
+        }
+      },
+      "ErroDetalhe": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "campo",
+          "motivo"
+        ],
+        "properties": {
+          "campo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "motivo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      },
+      "Erro": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "correlationId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "details": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/ErroDetalhe"
+            }
+          }
+        },
+        "example": {
+          "code": "VERSAO_CONFLITANTE",
+          "message": "O produto foi alterado. Consulte a versão atual.",
+          "correlationId": "55555555-5555-4555-8555-555555555555"
+        }
+      },
+      "PaginaLocais": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalItems",
+          "totalPages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Local"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalItems": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "example": {
+          "items": [
+            {
+              "id": "22222222-2222-4222-8222-222222222222",
+              "codigo": "FAB-01",
+              "nome": "Fábrica - Expedição",
+              "tipo": "FABRICA",
+              "criadoEm": "2026-10-22T10:00:00Z"
+            }
+          ],
+          "page": 1,
+          "pageSize": 20,
+          "totalItems": 1,
+          "totalPages": 1
+        }
+      },
+      "PaginaProdutos": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalItems",
+          "totalPages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Produto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalItems": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "example": {
+          "items": [
+            {
+              "id": "11111111-1111-4111-8111-111111111111",
+              "codigoRastreio": "PRD-2026-000001",
+              "nome": "Motor elétrico 5 CV",
+              "lote": "LOTE-2026-10",
+              "status": "NO_LOCAL",
+              "localAtualId": "22222222-2222-4222-8222-222222222222",
+              "ultimoLocalConfirmadoId": "22222222-2222-4222-8222-222222222222",
+              "proximoDestinoId": null,
+              "versao": 1,
+              "criadoEm": "2026-10-22T10:05:00Z",
+              "atualizadoEm": "2026-10-22T10:05:00Z"
+            }
+          ],
+          "page": 1,
+          "pageSize": 20,
+          "totalItems": 1,
+          "totalPages": 1
+        }
+      },
+      "PaginaMovimentacoes": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalItems",
+          "totalPages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Movimentacao"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalItems": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "example": {
+          "items": [
+            {
+              "id": "44444444-4444-4444-8444-444444444444",
+              "produtoId": "11111111-1111-4111-8111-111111111111",
+              "sequencia": 1,
+              "tipo": "CADASTRO",
+              "origemId": null,
+              "destinoId": "22222222-2222-4222-8222-222222222222",
+              "destinoAnteriorId": null,
+              "ocorridoEm": "2026-10-22T10:05:00Z",
+              "registradoEm": "2026-10-22T10:05:00Z",
+              "responsavelId": "operador-demo",
+              "observacao": null
+            }
+          ],
+          "page": 1,
+          "pageSize": 20,
+          "totalItems": 1,
+          "totalPages": 1
+        }
+      }
+    },
+    "parameters": {
+      "ProdutoId": {
+        "name": "produtoId",
+        "in": "path",
+        "required": true,
+        "description": "Identificador UUID do recurso.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "11111111-1111-4111-8111-111111111111"
+      },
+      "LocalId": {
+        "name": "localId",
+        "in": "path",
+        "required": true,
+        "description": "Identificador UUID do recurso.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "22222222-2222-4222-8222-222222222222"
+      },
+      "MovimentacaoId": {
+        "name": "movimentacaoId",
+        "in": "path",
+        "required": true,
+        "description": "Identificador UUID do recurso.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "44444444-4444-4444-8444-444444444444"
+      },
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "description": "Página inicial 1; página além do fim retorna items vazio."
+      },
+      "PageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "description": "Quantidade de itens por página."
+      },
+      "CorrelationId": {
+        "name": "X-Correlation-Id",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "UUID fornecido pelo cliente ou gerado pela API, retornado em toda resposta."
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Obrigatório em POST e PUT. Escopo: sub + método + path + chave. Retenção de 24h; mesmo corpo JSON repete status/body/Location sem novo evento; corpo diferente resulta 409. Autenticação e autorização são revalidadas."
+      }
+    },
+    "headers": {
+      "CorrelationId": {
+        "description": "UUID de correlação desta tentativa.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "RetryAfter": {
+        "description": "Tempo em segundos para nova tentativa.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "example": 30
+        }
+      }
+    },
+    "responses": {
+      "Erro400": {
+        "description": "JSON, parâmetro, header ou campo inválido.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "REQUISICAO_INVALIDA",
+              "message": "JSON, parâmetro, header ou campo inválido.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro401": {
+        "description": "Token ausente, inválido ou expirado.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          },
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string",
+              "example": "Bearer"
+            },
+            "description": "Desafio de autenticação."
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "NAO_AUTENTICADO",
+              "message": "Token ausente, inválido ou expirado.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro403": {
+        "description": "Permissão insuficiente.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "ACESSO_NEGADO",
+              "message": "Permissão insuficiente.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro404": {
+        "description": "Recurso solicitado ou referenciado inexistente.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "RECURSO_NAO_ENCONTRADO",
+              "message": "Recurso solicitado ou referenciado inexistente.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro409": {
+        "description": "Código duplicado, versão divergente, estado incompatível ou chave reutilizada com outro corpo. Códigos: CODIGO_DUPLICADO, VERSAO_CONFLITANTE, ESTADO_INVALIDO, CHAVE_REUTILIZADA e OPERACAO_EM_ANDAMENTO.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "CONFLITO",
+              "message": "Código duplicado, versão divergente, estado incompatível ou chave reutilizada com outro corpo.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro413": {
+        "description": "Corpo excede 16 KiB.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "PAYLOAD_EXCEDIDO",
+              "message": "Corpo excede 16 KiB.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro415": {
+        "description": "Use application/json.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "TIPO_NAO_SUPORTADO",
+              "message": "Use application/json.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro422": {
+        "description": "Destino igual ao local atual ou horário físico inválido. Códigos: DESTINO_INVALIDO e DATA_MOVIMENTACAO_INVALIDA.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "REGRA_NEGOCIO_VIOLADA",
+              "message": "Destino igual ao local atual ou horário físico inválido.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro429": {
+        "description": "Limite de consumo excedido.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "LIMITE_EXCEDIDO",
+              "message": "Limite de consumo excedido.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro500": {
+        "description": "Erro inesperado sem exposição de detalhes internos.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "ERRO_INTERNO",
+              "message": "Erro inesperado sem exposição de detalhes internos.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      },
+      "Erro503": {
+        "description": "Dependência essencial indisponível.",
+        "headers": {
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/CorrelationId"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "code": "SERVICO_INDISPONIVEL",
+              "message": "Dependência essencial indisponível.",
+              "correlationId": "55555555-5555-4555-8555-555555555555"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token emitido por provedor externo; validar assinatura, iss, aud, exp, nbf e permissions. ADMIN: todas; OPERADOR: leitura, produtos:escrever e movimentacoes:escrever; CONSULTA: rastreamento:ler. Cada operação declara x-required-permissions."
+      }
+    }
+  }
+}

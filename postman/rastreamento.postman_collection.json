@@ -1,0 +1,219 @@
+{
+  "info": {
+    "name": "ScriptsBoys — Rastreamento de Produtos",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "produtoId",
+      "value": ""
+    },
+    {
+      "key": "localId",
+      "value": ""
+    },
+    {
+      "key": "destinoId",
+      "value": ""
+    },
+    {
+      "key": "movimentacaoId",
+      "value": ""
+    },
+    {
+      "key": "versao",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Cadastrar local",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/locais",
+        "description": "Cria local com código único e imutável. Apenas ADMIN. Não cria histórico de produto.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"FAB-01\",\n  \"nome\": \"Fábrica - Expedição\",\n  \"tipo\": \"FABRICA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Listar locais",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/locais",
+        "description": "Filtros combinados por AND; código exato e sensível a maiúsculas. Ordenação fixa por codigo ASC, id ASC.",
+        "header": []
+      }
+    },
+    {
+      "name": "Consultar local",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/locais/{{localId}}",
+        "description": "Retorna o local pelo UUID.",
+        "header": []
+      }
+    },
+    {
+      "name": "Cadastrar produto",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/produtos",
+        "description": "Cria unidade física de código único, status NO_LOCAL, versão 1 e evento CADASTRO na mesma transação. Local inicial deve existir; lote omitido retorna null.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigoRastreio\": \"PRD-2026-000001\",\n  \"nome\": \"Motor elétrico 5 CV\",\n  \"lote\": \"LOTE-2026-10\",\n  \"localInicialId\": \"{{localId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Listar produtos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/produtos",
+        "description": "Filtros AND. localAtualId exclui produtos EM_TRANSITO. Ordenação fixa criadoEm ASC, id ASC. Leitura consistente por requisição; páginas diferentes podem variar durante escritas.",
+        "header": []
+      }
+    },
+    {
+      "name": "Consultar produto",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/produtos/{{produtoId}}",
+        "description": "Retorna identificação, estado e versão atual. Código de rastreio é consultado pelo filtro de listagem.",
+        "header": []
+      }
+    },
+    {
+      "name": "Definir ou remover próximo destino",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/produtos/{{produtoId}}/destino",
+        "description": "Somente NO_LOCAL. destinoId null remove planejamento; destino existente deve diferir do local atual. Confere versaoEsperada. Alteração efetiva incrementa versão e gera DESTINO_ALTERADO. Mesmo destino com versão correta retorna 200 sem novo evento nem incremento. EM_TRANSITO resulta 409.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destinoId\": \"{{destinoId}}\",\n  \"versaoEsperada\": {{versao}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Registrar saída ou chegada",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/produtos/{{produtoId}}/movimentacoes",
+        "description": "SAIDA exige NO_LOCAL e destino definido: localAtualId vira null, último local é mantido. CHEGADA exige EM_TRANSITO: localAtualId e ultimoLocalConfirmadoId recebem o destino e proximoDestinoId vira null. Origem/destino são derivados pelo servidor. Instante físico >= último evento físico (CADASTRO/SAIDA/CHEGADA) e <= relógio do servidor. Cada sucesso incrementa versão, atribui sequência e grava evento atomicamente.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"SAIDA\",\n  \"ocorridoEm\": \"{{$isoTimestamp}}\",\n  \"versaoEsperada\": {{versao}},\n  \"observacao\": \"Expedição confirmada.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Consultar histórico do produto",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/produtos/{{produtoId}}/movimentacoes",
+        "description": "Inclui CADASTRO, DESTINO_ALTERADO, SAIDA e CHEGADA. Ordenação fixa sequencia ASC; sequência representa ordem de registro, não necessariamente ordem de ocorridoEm. Filtros de tempo inclusivos sobre ocorridoEm; de <= ate. Para histórico completo, percorrer páginas sem filtros. Sem eventos no filtro retorna lista vazia.",
+        "header": []
+      }
+    },
+    {
+      "name": "Consultar evento de histórico",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/produtos/{{produtoId}}/movimentacoes/{{movimentacaoId}}",
+        "description": "Retorna evento do produto. Evento inexistente ou pertencente a outro produto retorna 404.",
+        "header": []
+      }
+    },
+    {
+      "name": "Consultar posição e próximo destino",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/produtos/{{produtoId}}/rastreamento",
+        "description": "Retorna produto e último evento em um único snapshot após commits confirmados. Não retorna GPS nem a trajetória completa: consultar histórico paginado para saber por onde passou. NO_LOCAL: localAtualId preenchido. EM_TRANSITO: localAtualId null, último local confirmado e próximo destino preenchidos.",
+        "header": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+name: API — qualidade e integração
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12-bookworm
+        env:
+          POSTGRES_DB: rastreamento_test
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rastreamento_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres@localhost:5432/rastreamento_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install '.[dev]'
+      - run: ruff check app dev migrations scripts tests
+      - run: ruff format --check app dev migrations scripts tests
+      - run: pytest --cov --cov-report=term-missing --cov-report=xml --junitxml=test-results.xml
+      - run: bandit -r app -ll
+      - run: pip-audit
+      - name: Build e jornada com JWT/JWKS e PostgreSQL reais
+        run: |
+          python scripts/setup_local.py
+          docker compose up --build --wait --wait-timeout 180
+          python scripts/smoke.py
+      - if: always()
+        run: docker compose down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            coverage.xml
+            test-results.xml
